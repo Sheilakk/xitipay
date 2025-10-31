@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XitiPay - Xitique Pessoal Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        function XitiPayApp() {
+            const [goals, setGoals] = useState([]);
+            const [showNewGoal, setShowNewGoal] = useState(false);
+            const [selectedGoal, setSelectedGoal] = useState(null);
+            const [newGoal, setNewGoal] = useState({
+                name: '', totalAmount: '', months: '', startDate: new Date().toISOString().split('T')[0]
+            });
+
+            useEffect(() => {
+                const saved = localStorage.getItem('xitipay-goals');
+                if (saved) setGoals(JSON.parse(saved));
+            }, []);
+
+            useEffect(() => {
+                localStorage.setItem('xitipay-goals', JSON.stringify(goals));
+            }, [goals]);
+
+            const createGoal = () => {
+                if (!newGoal.name || !newGoal.totalAmount || !newGoal.months) return;
+                const monthlyAmount = Math.ceil(parseFloat(newGoal.totalAmount) / parseInt(newGoal.months));
+                const rounds = [];
+                const startDate = new Date(newGoal.startDate);
+                
+                for (let i = 0; i < parseInt(newGoal.months); i++) {
+                    const roundDate = new Date(startDate);
+                    roundDate.setMonth(startDate.getMonth() + i);
+                    rounds.push({
+                        id: i + 1, amount: monthlyAmount, paid: false, paidDate: null,
+                        dueDate: roundDate.toISOString(),
+                        monthName: roundDate.toLocaleDateString('pt-MZ', { month: 'long', year: 'numeric' })
+                    });
+                }
+                
+                setGoals([...goals, {
+                    id: Date.now(), ...newGoal, totalAmount: parseFloat(newGoal.totalAmount),
+                    months: parseInt(newGoal.months), monthlyAmount, rounds,
+                    createdAt: new Date().toISOString()
+                }]);
+                setNewGoal({ name: '', totalAmount: '', months: '', startDate: new Date().toISOString().split('T')[0] });
+                setShowNewGoal(false);
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-orange-50 p-4">
+                    <div className="max-w-6xl mx-auto">
+                        <div className="bg-white rounded-3xl shadow-xl p-6 mb-6">
+                            <div className="flex items-center justify-between mb-6">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center">
+                                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">XitiPay</h1>
+                                        <p className="text-sm text-gray-600">Poupe sozinho, sem riscos!</p>
+                                    </div>
+                                </div>
+                                <button onClick={() => setShowNewGoal(true)} className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold shadow-lg">
+                                    Novo Objetivo
+                                </button>
+                            </div>
+                            
+                            {showNewGoal && (
+                                <div className="bg-gray-50 rounded-2xl p-6 mb-6">
+                                    <h2 className="text-2xl font-bold mb-4">Novo Objetivo</h2>
+                                    <div className="space-y-4">
+                                        <input type="text" placeholder="Nome do objetivo" className="w-full px-4 py-3 border rounded-xl" value={newGoal.name} onChange={(e) => setNewGoal({...newGoal, name: e.target.value})} />
+                                        <input type="number" placeholder="Valor total (MT)" className="w-full px-4 py-3 border rounded-xl" value={newGoal.totalAmount} onChange={(e) => setNewGoal({...newGoal, totalAmount: e.target.value})} />
+                                        <input type="number" placeholder="Quantos meses?" className="w-full px-4 py-3 border rounded-xl" value={newGoal.months} onChange={(e) => setNewGoal({...newGoal, months: e.target.value})} />
+                                        <input type="date" className="w-full px-4 py-3 border rounded-xl" value={newGoal.startDate} onChange={(e) => setNewGoal({...newGoal, startDate: e.target.value})} />
+                                        <div className="flex gap-3">
+                                            <button onClick={() => setShowNewGoal(false)} className="flex-1 px-6 py-3 border rounded-xl">Cancelar</button>
+                                            <button onClick={createGoal} className="flex-1 px-6 py-3 bg-purple-600 text-white rounded-xl">Criar</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {goals.length === 0 ? (
+                                <div className="text-center py-12">
+                                    <h2 className="text-2xl font-bold text-gray-800 mb-3">Comece sua Jornada!</h2>
+                                    <p className="text-gray-600 mb-6">Crie seu primeiro objetivo de poupança</p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {goals.map((goal) => (
+                                        <div key={goal.id} className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl p-6">
+                                            <h3 className="text-xl font-bold mb-2">{goal.name}</h3>
+                                            <p className="text-2xl font-bold text-purple-600">{goal.totalAmount.toLocaleString()} MT</p>
+                                            <p className="text-sm text-gray-600">{goal.months} meses</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<XitiPayApp />);
+    </script>
+</body>
+</html>
